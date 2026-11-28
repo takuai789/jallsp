@@ -212,6 +212,8 @@
   .mchips .chip { padding: 9px 0; text-align: center; }
   .seg2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
   .seg2 .chip { text-align: center; }
+  #fKind { margin-bottom: 4px; }
+  .plan-note { font-size: 12px; color: var(--secondary); line-height: 1.6; padding: 6px 4px 0; }
 
   /* 年末マイルストーン（統合カード内） */
   .ms-sec { margin-top: 14px; padding-top: 12px; border-top: 0.5px solid var(--sep); }
@@ -469,8 +471,15 @@
     <span class="t" id="addSheetTitle">獲得を記録</span>
     <button class="close-btn" data-close="add">閉じる</button>
   </div>
-  <div class="field-label">日付</div>
-  <input type="date" id="fDate" />
+  <div class="seg2" id="fKind">
+    <button class="chip sel" data-k="got">獲得した</button>
+    <button class="chip" data-k="plan">入る予定（月を指定）</button>
+  </div>
+  <div id="fDateWrap"><div class="field-label">日付</div>
+  <input type="date" id="fDate" /></div>
+  <div id="fMonthWrap" style="display:none;"><div class="field-label">入る見込みの月</div>
+  <input type="month" id="fMonth" />
+  <div class="plan-note">見込みの計算に「予定」として入ります。その月が過ぎると「要確認」になるので、実際に入ったか確かめて確定してください。</div></div>
   <div class="field-label">ソース</div>
   <div class="chips" id="fSource">
     <button class="chip" data-src="card">JALカード</button>
@@ -641,7 +650,7 @@
     return new Promise((res, rej) => { const r = tx(store, 'readwrite').delete(key); r.onsuccess = () => res(); r.onerror = () => rej(r.error); });
   }
 
-  const APP_VERSION = '1.18.0';
+  const APP_VERSION = '1.19.0';
   function renderVersionLabel() {
     const t = 'v' + APP_VERSION;
     const a = $('#versionLabel'); if (a) a.textContent = t;
@@ -1055,7 +1064,7 @@
         html += '<div class="rec-row" data-id="' + r.id + '">'
           + '<button class="rec-del">削除</button>'
           + '<div class="rec-inner">'
-          + '<span class="rec-day">' + Number(r.date.slice(8, 10)) + '日</span>'
+          + '<span class="rec-day">' + (r.planMonth && st !== 'counted' ? '月内' : Number(r.date.slice(8, 10)) + '日') + '</span>'
           + '<span class="rec-src">' + (SRC_LABEL[r.source] || 'その他') + '</span>'
           + tag
           + '<span class="rec-memo">' + escapeHtml(r.memo || '') + '</span>'
@@ -1204,9 +1213,22 @@
   let selSource = 'card';
   let editingId = null;
 
+  // 予定（月指定）モード：日付はその月の末日として保存し、planMonth を持たせる
+  let fKindSel = 'got';
+  const monthEnd = (ym) => { const [y, m] = ym.split('-').map(Number); const d = new Date(y, m, 0); return ym + '-' + String(d.getDate()).padStart(2, '0'); };
+  const nextYm = () => { const d = new Date(); d.setDate(1); d.setMonth(d.getMonth() + 1); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0'); };
+  function setFKind(k) {
+    fKindSel = k;
+    $$('#fKind .chip').forEach((c) => c.classList.toggle('sel', c.dataset.k === k));
+    $('#fDateWrap').style.display = k === 'plan' ? 'none' : '';
+    $('#fMonthWrap').style.display = k === 'plan' ? '' : 'none';
+    if (!editingId) $('#addSheetTitle').textContent = k === 'plan' ? '入る予定を記録' : '獲得を記録';
+  }
+  $('#fKind').addEventListener('click', (e) => { const c = e.target.closest('.chip'); if (c) setFKind(c.dataset.k); });
   function openAdd() {
     editingId = null;
     $('#addSheetTitle').textContent = '獲得を記録';
+    $('#fMonth').value = nextYm(); setFKind('got');
     $('#fDate').value = todayStr();
     $('#fPoints').value = '';
     $('#fMemo').value = '';
@@ -1218,6 +1240,8 @@
     editingId = rec.id;
     $('#addSheetTitle').textContent = '記録を編集';
     $('#fDate').value = rec.date || todayStr();
+    $('#fMonth').value = rec.planMonth || (rec.date || todayStr()).slice(0, 7);
+    setFKind(rec.planMonth && recStatus(rec) === 'plan' ? 'plan' : 'got');
     $('#fPoints').value = rec.points;
     $('#fMemo').value = rec.memo || '';
     setSource(SRC_LABEL[rec.source] ? rec.source : 'other');
@@ -1243,24 +1267,27 @@
     if (chip) setSource(chip.dataset.src);
   });
   $('#saveRecBtn').addEventListener('click', async () => {
-    const date = $('#fDate').value;
+    const isPlanM = fKindSel === 'plan';
+    const ym = $('#fMonth').value;
+    if (isPlanM && (!ym || ym < todayStr().slice(0, 7))) { showToast('今月以降の月を選んでください'); return; }
+    let date = isPlanM ? monthEnd(ym) : $('#fDate').value;
     const points = Number($('#fPoints').value);
-    if (!date || !points || points <= 0) { showToast('日付とポイントを入力してください'); return; }
+    if (!date || !points || points <= 0) { showToast(isPlanM ? '月とポイントを入力してください' : '日付とポイントを入力してください'); return; }
     const now = Date.now();
     const memo = $('#fMemo').value.trim();
     const isFuture = date > todayStr();
     if (editingId) {
       const orig = state.records.find((r) => r.id === editingId) || {};
       await put('records', Object.assign({}, orig, {
-        id: editingId, date, source: selSource, points, memo,
+        id: editingId, date, source: selSource, points, memo, planMonth: isPlanM ? ym : null,
         planned: isFuture ? true : !!orig.planned,
         confirmed: isFuture ? false : true, // 編集して確定させた扱い
         createdAt: orig.createdAt || now, updatedAt: now,
       }));
     } else {
       await put('records', {
-        id: uid(), date, source: selSource, points, memo,
-        planned: isFuture, confirmed: !isFuture,
+        id: uid(), date, source: selSource, points, memo, planMonth: isPlanM ? ym : null,
+        planned: isFuture || isPlanM, confirmed: !isFuture && !isPlanM,
         createdAt: now, updatedAt: now,
       });
     }
