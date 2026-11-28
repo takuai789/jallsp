@@ -362,6 +362,55 @@
     background: var(--jal); color: #fff; font-size: 16px; font-weight: 600;
     font-family: inherit; cursor: pointer;
   }
+  /* くるくるピッカー（年・月） */
+  .wheels { display: grid; grid-template-columns: 1.2fr 1fr; gap: 8px; }
+  .wheel { position: relative; height: 120px; border-radius: 12px; background: var(--card); overflow: hidden; }
+  .wheel::before { content: ''; position: absolute; left: 6px; right: 6px; top: 42px; height: 36px; border-radius: 9px; background: var(--jal-bg); pointer-events: none; }
+  .wheel::after { content: ''; position: absolute; inset: 0; pointer-events: none; background: linear-gradient(var(--card), rgba(255,255,255,0) 34%, rgba(255,255,255,0) 66%, var(--card)); }
+  .wl { position: relative; height: 100%; overflow-y: scroll; scroll-snap-type: y mandatory; padding: 42px 0; scrollbar-width: none; -webkit-overflow-scrolling: touch; overscroll-behavior: contain; }
+  .wl::-webkit-scrollbar { display: none; }
+  .wl div { height: 36px; line-height: 36px; text-align: center; scroll-snap-align: center; font-size: 17px; font-weight: 500; color: var(--secondary); cursor: pointer; }
+  .wl div.sel { color: var(--jal); font-weight: 700; font-size: 19px; }
+  .wl div.off { color: var(--tertiary); text-decoration: line-through; }
+  /* メイン画面の予定入力 */
+  .qp { background: var(--card); border-radius: 16px; padding: 14px; margin-bottom: 14px; }
+  .qp .wheel, .qp .chip { background: var(--bg); }
+  .qp .wheel::after { background: linear-gradient(var(--bg), rgba(242,242,247,0) 34%, rgba(242,242,247,0) 66%, var(--bg)); }
+  .qp-t { display: flex; justify-content: space-between; align-items: baseline; font-size: 15px; font-weight: 700; color: var(--ink); margin-bottom: 10px; }
+  .qp-t small { font-size: 12px; font-weight: 500; color: var(--secondary); }
+  .qp .chips { margin-top: 10px; gap: 6px; }
+  .qp .chip { padding: 7px 12px; font-size: 13px; }
+  .qp-row { display: flex; gap: 8px; margin-top: 10px; }
+  .qp-row input { background: var(--bg) !important; }
+  .qp-row #qpPt { flex: 0 0 34%; }
+  .qp-add { flex: 0 0 auto; border: 0; border-radius: 12px; background: var(--jal); color: #fff; font: inherit; font-weight: 700; font-size: 15px; padding: 0 18px; cursor: pointer; }
+  .qp .warn-note { margin-top: 8px; }
+  .qp-list { margin-top: 12px; border-top: 0.5px solid var(--sep); }
+  .qp-list .it { display: flex; align-items: center; gap: 8px; padding: 9px 2px; border-bottom: 0.5px solid var(--sep); font-size: 13.5px; cursor: pointer; }
+  .qp-list .it:last-child { border-bottom: 0; }
+  .qp-list .ym { flex: 0 0 auto; font-weight: 700; color: var(--ink); min-width: 74px; }
+  .qp-list .src { flex: 0 0 auto; color: var(--secondary); font-size: 12px; }
+  .qp-list .mm { flex: 1; min-width: 0; color: var(--secondary); font-size: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .qp-list .pt { flex: 0 0 auto; font-weight: 700; color: #1668C6; }
+  .qp-sum { width: 100%; border: 0; background: none; font-family: inherit; cursor: pointer; text-align: left; display: flex; justify-content: space-between; font-size: 12px; color: var(--secondary); padding-top: 8px; }
+  .qp-sum b { color: #1668C6; }
+  .pl-sum { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 4px; }
+  .pl-sum div { background: var(--card); border-radius: 12px; padding: 10px 12px; }
+  .pl-sum span { display: block; font-size: 11.5px; color: var(--secondary); }
+  .pl-sum b { font-size: 18px; color: #1668C6; }
+  .pl-sum div + div b { color: var(--ink); }
+  .pl-h { display: flex; justify-content: space-between; font-size: 13px; font-weight: 700; color: var(--secondary); margin: 16px 4px 6px; }
+  .pl-g { background: var(--card); border-radius: 12px; overflow: hidden; }
+  .pl-it { padding: 11px 14px; border-bottom: 0.5px solid var(--sep); cursor: pointer; }
+  .pl-it:last-child { border-bottom: 0; }
+  .pl-it .l1 { display: flex; align-items: center; gap: 8px; }
+  .pl-it .src { font-weight: 700; color: var(--ink); font-size: 15px; }
+  .pl-it .pt { margin-left: auto; font-weight: 700; font-size: 17px; color: #1668C6; }
+  .pl-it .pt small { font-size: 11px; margin-left: 1px; }
+  .pl-it .memo { margin-top: 4px; font-size: 13.5px; color: var(--ink); line-height: 1.5; white-space: pre-wrap; word-break: break-word; }
+  .pl-it .l3 { margin-top: 4px; font-size: 11.5px; color: var(--tertiary); }
+  .pl-note, .pl-empty { font-size: 12px; color: var(--secondary); padding: 12px 4px 0; line-height: 1.6; }
+  #planLine { cursor: pointer; text-decoration: underline; text-underline-offset: 3px; }
   .secondary-btn {
     width: 100%; margin-top: 10px; padding: 13px; border: 0; border-radius: 14px;
     background: var(--card); color: var(--jal); font-size: 15px; font-weight: 600;
@@ -431,6 +480,19 @@
       </div>
 
       <div class="tab-panel active" id="panelOverview">
+        <div class="qp">
+          <div class="qp-t">入る予定を入れる<small>くるくる回して月を選ぶ</small></div>
+          <div class="wheels"><div class="wheel"><div class="wl" id="qpY"></div></div><div class="wheel"><div class="wl" id="qpM"></div></div></div>
+          <div class="chips" id="qpSrc">
+            <button class="chip" data-src="card">JALカード</button>
+            <button class="chip sel" data-src="flight">フライト</button>
+            <button class="chip" data-src="pay">JAL Pay</button>
+            <button class="chip" data-src="other">その他</button>
+          </div>
+          <div class="warn-note" id="qpWarn">毎月の自動加算が有効です。カード分は自動加算に含まれない臨時分だけ入れてください。</div>
+          <div class="qp-row"><input type="number" id="qpPt" inputmode="numeric" min="1" step="1" placeholder="pt"><input type="text" id="qpMemo" placeholder="メモ（任意）"><button class="qp-add" id="qpAdd">追加</button></div>
+          <div id="qpList"></div>
+        </div>
         <div class="pace">
           <div>
             <div class="k">月間ペース（自動＋実績）</div>
@@ -478,7 +540,8 @@
   <div id="fDateWrap"><div class="field-label">日付</div>
   <input type="date" id="fDate" /></div>
   <div id="fMonthWrap" style="display:none;"><div class="field-label">入る見込みの月</div>
-  <input type="month" id="fMonth" />
+  <input type="hidden" id="fMonth" />
+  <div class="wheels"><div class="wheel"><div class="wl" id="fWY"></div></div><div class="wheel"><div class="wl" id="fWM"></div></div></div>
   <div class="plan-note">見込みの計算に「予定」として入ります。その月が過ぎると「要確認」になるので、実際に入ったか確かめて確定してください。</div></div>
   <div class="field-label">ソース</div>
   <div class="chips" id="fSource">
@@ -493,6 +556,16 @@
   <div class="field-label">メモ（任意）</div>
   <input type="text" id="fMemo" placeholder="例: 6月ショッピングマイル分" />
   <button class="primary-btn" id="saveRecBtn">保存</button>
+</div>
+
+<!-- 登録済みの予定シート -->
+<div class="sheet-bg" id="planBg"></div>
+<div class="sheet" id="planSheet">
+  <div class="sheet-h">
+    <span class="t">登録済みの予定</span>
+    <button class="close-btn" data-close="plan">閉じる</button>
+  </div>
+  <div id="planBody"></div>
 </div>
 
 <!-- スタートラインシート -->
@@ -650,7 +723,7 @@
     return new Promise((res, rej) => { const r = tx(store, 'readwrite').delete(key); r.onsuccess = () => res(); r.onerror = () => rej(r.error); });
   }
 
-  const APP_VERSION = '1.19.0';
+  const APP_VERSION = '1.21.0';
   function renderVersionLabel() {
     const t = 'v' + APP_VERSION;
     const a = $('#versionLabel'); if (a) a.textContent = t;
@@ -800,6 +873,7 @@
 
   // ---------- Render ----------
   function renderApp() {
+    renderQuickPlans();
     const total = totalPt();
     const plans = planSum();
     const { current, next } = gradeInfo(total);
@@ -845,6 +919,7 @@
         planLine.textContent = (total + plans < target.pt)
           ? '予定 +' + plans.toLocaleString() + 'pt 込みで あと ' + (target.pt - total - plans).toLocaleString() + 'pt'
           : '予定 +' + plans.toLocaleString() + 'pt 込みで到達';
+        planLine.textContent += ' ›';
         planLine.style.display = '';
       } else planLine.style.display = 'none';
     } else {
@@ -1209,6 +1284,120 @@
     });
   }
 
+  // ---------- くるくるピッカー ----------
+  const WH = 36;
+  function makeWheel(el, items, onChange) {
+    el.innerHTML = items.map((t, i) => '<div data-i="' + i + '">' + t + '</div>').join('');
+    let idx = 0, tm = null;
+    const mark = () => el.querySelectorAll('div').forEach((d, i) => d.classList.toggle('sel', i === idx));
+    el.addEventListener('scroll', () => {
+      const i = Math.max(0, Math.min(items.length - 1, Math.round(el.scrollTop / WH)));
+      if (i !== idx) { idx = i; mark(); }
+      clearTimeout(tm); tm = setTimeout(() => onChange && onChange(idx), 90);
+    }, { passive: true });
+    el.addEventListener('click', (e) => { const d = e.target.closest('[data-i]'); if (d) el.scrollTo({ top: +d.dataset.i * WH, behavior: 'smooth' }); });
+    return {
+      get: () => idx,
+      set: (i) => { idx = i; mark(); el.scrollTop = i * WH; requestAnimationFrame(() => { el.scrollTop = i * WH; }); },
+      off: (fn) => el.querySelectorAll('div').forEach((d, i) => d.classList.toggle('off', fn(i))),
+    };
+  }
+  const nowY = new Date().getFullYear();
+  const YEARS = [0, 1, 2, 3].map((k) => nowY + k);
+  const ymFromWheels = (wy, wm) => YEARS[wy.get()] + '-' + String(wm.get() + 1).padStart(2, '0');
+  function bindYM(yEl, mEl, onChange) {
+    let wy, wm;
+    const upd = () => {
+      const cy = new Date().getFullYear(), cm = new Date().getMonth();
+      wm.off((i) => YEARS[wy.get()] === cy && i < cm);   // 過ぎた月は線で消す
+      onChange && onChange(ymFromWheels(wy, wm));
+    };
+    wy = makeWheel(yEl, YEARS.map((y) => y + '年'), upd);
+    wm = makeWheel(mEl, Array.from({ length: 12 }, (_, i) => (i + 1) + '月'), upd);
+    return {
+      set: (ym) => { const [y, m] = ym.split('-').map(Number); wy.set(Math.max(0, YEARS.indexOf(y))); wm.set(m - 1); upd(); },
+      get: () => ymFromWheels(wy, wm),
+    };
+  }
+
+  // ---------- メイン画面の予定入力 ----------
+  let qpSrcSel = 'flight';
+  const qpYM = bindYM($('#qpY'), $('#qpM'));
+  const fYM = bindYM($('#fWY'), $('#fWM'), (ym) => { $('#fMonth').value = ym; });
+  function qpWarn() { $('#qpWarn').classList.toggle('show', qpSrcSel === 'card' && state.recurring > 0); }
+  $('#qpSrc').addEventListener('click', (e) => {
+    const c = e.target.closest('.chip'); if (!c) return;
+    qpSrcSel = c.dataset.src; $$('#qpSrc .chip').forEach((x) => x.classList.toggle('sel', x === c)); qpWarn();
+  });
+  $('#qpAdd').addEventListener('click', async () => {
+    const ym = qpYM.get(), points = Number($('#qpPt').value);
+    if (ym < todayStr().slice(0, 7)) { showToast('今月以降の月を選んでください'); return; }
+    if (!points || points <= 0) { showToast('ポイントを入れてください'); $('#qpPt').focus(); return; }
+    const date = monthEnd(ym), now = Date.now(), isFuture = date > todayStr();
+    await put('records', { id: uid(), date, source: qpSrcSel, points, memo: $('#qpMemo').value.trim(), planMonth: ym,
+      planned: true, confirmed: false, createdAt: now, updatedAt: now });
+    $('#qpPt').value = ''; $('#qpMemo').value = '';
+    await loadAll(); renderApp();
+    showToast(Number(ym.slice(5)) + '月に +' + points.toLocaleString() + 'pt の予定を入れました');
+    if (!isFuture) showToast('今月末が過ぎたので「要確認」に入りました');
+  });
+  function renderQuickPlans() {
+    qpWarn();
+    const ups = state.records.filter((r) => recStatus(r) === 'plan').sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : 0));
+    const el = $('#qpList');
+    if (!ups.length) { el.innerHTML = ''; return; }
+    const tot = sumPts(ups);
+    el.innerHTML = '<div class="qp-list">' + ups.slice(0, 3).map((r) => {
+      const ym = r.planMonth || r.date.slice(0, 7);
+      return '<div class="it" data-id="' + r.id + '"><span class="ym">' + ym.slice(0, 4) + '/' + Number(ym.slice(5, 7)) + (r.planMonth ? '月' : '/' + Number(r.date.slice(8, 10))) + '</span>'
+        + '<span class="src">' + (SRC_LABEL[r.source] || 'その他') + '</span><span class="mm">' + escapeHtml(r.memo || '') + '</span>'
+        + '<span class="pt">+' + Number(r.points).toLocaleString() + '</span></div>';
+    }).join('') + '</div><button class="qp-sum" id="qpAll"><span>これから入る予定 ' + ups.length + '件・<u>詳細を見る ›</u></span><b>+' + tot.toLocaleString() + 'pt</b></button>';
+    $('#qpAll').addEventListener('click', openPlans);
+    el.querySelectorAll('.it').forEach((it) => it.addEventListener('click', () => { const rec = state.records.find((x) => x.id === it.dataset.id); if (rec) openEdit(rec); }));
+  }
+
+  // ---------- 登録済みの予定（詳細） ----------
+  function openPlans() {
+    const list = state.records.filter((r) => { const st = recStatus(r); return st === 'plan' || st === 'due'; })
+      .sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : 0));
+    const body = $('#planBody');
+    if (!list.length) body.innerHTML = '<div class="pl-empty">登録済みの予定はありません。</div>';
+    else {
+      const groups = new Map();
+      list.forEach((r) => { const ym = r.planMonth || r.date.slice(0, 7); if (!groups.has(ym)) groups.set(ym, []); groups.get(ym).push(r); });
+      const futureTot = sumPts(list.filter((r) => recStatus(r) === 'plan'));
+      const total = totalPt();
+      let html = '<div class="pl-sum"><div><span>これから入る予定</span><b>+' + futureTot.toLocaleString() + 'pt</b></div><div><span>いまの累計＋予定</span><b>' + (total + futureTot).toLocaleString() + 'pt</b></div></div>';
+      let run = total;
+      for (const [ym, recs] of groups) {
+        const sub = sumPts(recs);
+        if (recs.some((x) => recStatus(x) === 'plan')) run += sumPts(recs.filter((x) => recStatus(x) === 'plan'));
+        html += '<div class="pl-h"><span>' + ym.slice(0, 4) + '年' + Number(ym.slice(5, 7)) + '月</span><span>+' + sub.toLocaleString() + 'pt</span></div><div class="pl-g">';
+        html += recs.map((r) => {
+          const st = recStatus(r);
+          const when = r.planMonth ? '月内' : Number(r.date.slice(5, 7)) + '/' + Number(r.date.slice(8, 10));
+          const made = r.createdAt ? new Date(r.createdAt) : null;
+          return '<div class="pl-it" data-id="' + r.id + '"><div class="l1"><span class="src">' + (SRC_LABEL[r.source] || 'その他') + '</span>'
+            + (st === 'due' ? '<span class="rec-tag due">要確認</span>' : '<span class="rec-tag plan">予定</span>')
+            + '<span class="pt">+' + Number(r.points).toLocaleString() + '<small>pt</small></span></div>'
+            + (r.memo ? '<div class="memo">' + escapeHtml(r.memo) + '</div>' : '')
+            + '<div class="l3">入る見込み：' + when + (made ? '　登録：' + made.getFullYear() + '/' + (made.getMonth() + 1) + '/' + made.getDate() : '') + '</div></div>';
+        }).join('') + '</div>';
+      }
+      html += '<div class="pl-note">タップすると修正・削除できます。月が過ぎた予定は「要確認」になります。</div>';
+      body.innerHTML = html;
+      body.querySelectorAll('.pl-it').forEach((it) => it.addEventListener('click', () => {
+        const rec = state.records.find((x) => x.id === it.dataset.id); if (!rec) return;
+        closePlans(); setTimeout(() => openEdit(rec), 250);
+      }));
+    }
+    $('#planBg').classList.add('show'); $('#planSheet').classList.add('show');
+  }
+  function closePlans() { $('#planBg').classList.remove('show'); $('#planSheet').classList.remove('show'); }
+  $('#planBg').addEventListener('click', closePlans);
+  $('#planLine').addEventListener('click', openPlans);
+
   // ---------- 追加・編集シート ----------
   let selSource = 'card';
   let editingId = null;
@@ -1217,18 +1406,20 @@
   let fKindSel = 'got';
   const monthEnd = (ym) => { const [y, m] = ym.split('-').map(Number); const d = new Date(y, m, 0); return ym + '-' + String(d.getDate()).padStart(2, '0'); };
   const nextYm = () => { const d = new Date(); d.setDate(1); d.setMonth(d.getMonth() + 1); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0'); };
+  qpYM.set(nextYm());
   function setFKind(k) {
     fKindSel = k;
     $$('#fKind .chip').forEach((c) => c.classList.toggle('sel', c.dataset.k === k));
     $('#fDateWrap').style.display = k === 'plan' ? 'none' : '';
     $('#fMonthWrap').style.display = k === 'plan' ? '' : 'none';
+    if (k === 'plan' && $('#fMonth').value) setTimeout(() => fYM.set($('#fMonth').value), 0);
     if (!editingId) $('#addSheetTitle').textContent = k === 'plan' ? '入る予定を記録' : '獲得を記録';
   }
   $('#fKind').addEventListener('click', (e) => { const c = e.target.closest('.chip'); if (c) setFKind(c.dataset.k); });
   function openAdd() {
     editingId = null;
     $('#addSheetTitle').textContent = '獲得を記録';
-    $('#fMonth').value = nextYm(); setFKind('got');
+    $('#fMonth').value = nextYm(); setFKind('got'); setTimeout(() => fYM.set($('#fMonth').value), 0);
     $('#fDate').value = todayStr();
     $('#fPoints').value = '';
     $('#fMemo').value = '';
@@ -1242,6 +1433,7 @@
     $('#fDate').value = rec.date || todayStr();
     $('#fMonth').value = rec.planMonth || (rec.date || todayStr()).slice(0, 7);
     setFKind(rec.planMonth && recStatus(rec) === 'plan' ? 'plan' : 'got');
+    setTimeout(() => fYM.set($('#fMonth').value), 0);
     $('#fPoints').value = rec.points;
     $('#fMemo').value = rec.memo || '';
     setSource(SRC_LABEL[rec.source] ? rec.source : 'other');
@@ -1392,6 +1584,7 @@
     else if (k === 'start') closeStart();
     else if (k === 'ms') closeMilestone();
     else if (k === 'gu') closeGuar();
+    else if (k === 'plan') closePlans();
     else closeSet();
   }));
 
