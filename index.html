@@ -556,6 +556,7 @@
   <div class="field-label">メモ（任意）</div>
   <input type="text" id="fMemo" placeholder="例: 6月ショッピングマイル分" />
   <button class="primary-btn" id="saveRecBtn">保存</button>
+  <button class="secondary-btn" id="delRecBtn" style="display:none; color:var(--red);">この記録を削除</button>
 </div>
 
 <!-- 登録済みの予定シート -->
@@ -723,7 +724,7 @@
     return new Promise((res, rej) => { const r = tx(store, 'readwrite').delete(key); r.onsuccess = () => res(); r.onerror = () => rej(r.error); });
   }
 
-  const APP_VERSION = '1.21.0';
+  const APP_VERSION = '1.22.0';
   function renderVersionLabel() {
     const t = 'v' + APP_VERSION;
     const a = $('#versionLabel'); if (a) a.textContent = t;
@@ -1418,6 +1419,7 @@
   $('#fKind').addEventListener('click', (e) => { const c = e.target.closest('.chip'); if (c) setFKind(c.dataset.k); });
   function openAdd() {
     editingId = null;
+    resetDel(false);
     $('#addSheetTitle').textContent = '獲得を記録';
     $('#fMonth').value = nextYm(); setFKind('got'); setTimeout(() => fYM.set($('#fMonth').value), 0);
     $('#fDate').value = todayStr();
@@ -1429,6 +1431,7 @@
   }
   function openEdit(rec) {
     editingId = rec.id;
+    resetDel(true);
     $('#addSheetTitle').textContent = '記録を編集';
     $('#fDate').value = rec.date || todayStr();
     $('#fMonth').value = rec.planMonth || (rec.date || todayStr()).slice(0, 7);
@@ -1440,6 +1443,22 @@
     $('#addBg').classList.add('show');
     $('#addSheet').classList.add('show');
   }
+  // 削除は2回タップで実行（押し間違い防止）
+  let delArmed = false;
+  function resetDel(show) {
+    delArmed = false;
+    const b = $('#delRecBtn');
+    b.textContent = 'この記録を削除';
+    b.style.display = show ? '' : 'none';
+  }
+  $('#delRecBtn').addEventListener('click', async () => {
+    if (!editingId) return;
+    if (!delArmed) { delArmed = true; $('#delRecBtn').textContent = 'もう一度タップすると削除します'; return; }
+    await del('records', editingId);
+    closeAdd();
+    await loadAll(); renderApp();
+    showToast('削除しました');
+  });
   function closeAdd() { $('#addBg').classList.remove('show'); $('#addSheet').classList.remove('show'); }
 
   // 2. 二重計上ガード
