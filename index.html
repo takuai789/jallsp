@@ -210,6 +210,32 @@
   select.gsel { width: 100%; padding: 12px 14px; font-size: 16px; font-family: inherit; border: 0; border-radius: 12px; background: var(--card); color: var(--ink); -webkit-appearance: none; appearance: none; }
   .mchips { display: grid; grid-template-columns: repeat(6, 1fr); gap: 6px; }
   .mchips .chip { padding: 9px 0; text-align: center; }
+  /* 想定から試算 */
+  .as-top { background: #EAF2FC; border-radius: 12px; padding: 12px 14px; }
+  .as-top .k { font-size: 12px; font-weight: 600; color: #1668C6; }
+  .as-top .v { font-size: 26px; font-weight: 700; line-height: 1.25; margin-top: 2px; }
+  .as-top .v small { font-size: 13px; font-weight: 600; color: var(--secondary); margin-left: 3px; }
+  .as-top .d { font-size: 12px; color: var(--secondary); line-height: 1.6; margin-top: 3px; }
+  .as-top .d b { color: var(--ink); }
+  .as-h { font-size: 13px; font-weight: 600; color: var(--secondary); margin: 16px 0 4px; }
+  .as-t { width: 100%; border-collapse: collapse; font-size: 13px; }
+  .as-t th { font-size: 11px; font-weight: 600; color: var(--secondary); text-align: right; padding: 4px 0; }
+  .as-t td { padding: 9px 0; border-top: 0.5px solid var(--sep); text-align: right; white-space: nowrap; }
+  .as-t th:first-child, .as-t td:first-child { text-align: left; }
+  .as-t td small { display: block; font-size: 11px; color: var(--secondary); font-weight: 500; }
+  .as-t td.m { font-weight: 700; font-size: 14.5px; color: #1668C6; }
+  .as-t td.n { color: var(--secondary); padding-left: 10px; }
+  .as-t tr.goal td:first-child { color: var(--jal); font-weight: 700; }
+  .as-y { display: grid; grid-template-columns: 62px 1fr auto; gap: 3px 10px; align-items: center; padding: 8px 0; border-top: 0.5px solid var(--sep); font-size: 13px; }
+  .as-y .y { font-weight: 700; }
+  .as-y .b { height: 7px; border-radius: 4px; background: #EAF2FC; overflow: hidden; }
+  .as-y .b i { display: block; height: 100%; border-radius: 4px; background: #1668C6; }
+  .as-y .p { text-align: right; font-weight: 700; }
+  .as-y .p small { font-size: 11px; font-weight: 500; color: var(--secondary); margin-left: 6px; }
+  .as-y .ms { grid-column: 2 / -1; font-size: 11.5px; color: var(--jal); }
+  .as-y .ms.ok { color: var(--green); }
+  .as-hint { font-size: 12.5px; color: var(--secondary); padding: 8px 4px 0; line-height: 1.6; }
+  .as-hint b { color: var(--ink); }
   .seg2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
   .seg2 .chip { text-align: center; }
   #fKind { margin-bottom: 4px; }
@@ -505,6 +531,7 @@
         </div>
 
         <div id="forecastArea"></div>
+        <div id="assumeArea"></div>
         <div id="guarArea"></div>
         <div id="breakdownArea"></div>
 
@@ -598,6 +625,28 @@
   </div>
   <div id="msInputs"></div>
   <button class="primary-btn" id="saveMilestoneBtn">保存</button>
+</div>
+
+<!-- 想定から試算 シート -->
+<div class="sheet-bg" id="asBg"></div>
+<div class="sheet" id="asSheet">
+  <div class="sheet-h">
+    <span class="t">想定から試算</span>
+    <button class="close-btn" data-close="as">閉じる</button>
+  </div>
+  <div class="field-label">いつの時点？</div>
+  <div class="wheels"><div class="wheel"><div class="wl" id="asY"></div></div><div class="wheel"><div class="wl" id="asM"></div></div></div>
+  <div class="field-label">その月末の想定LSP（累計）</div>
+  <input type="number" id="asPt" inputmode="numeric" min="0" step="1" placeholder="例: 1500" />
+  <div class="as-hint" id="asHint"></div>
+  <div class="field-label">そのあとの増え方</div>
+  <div class="seg2" id="asBasis">
+    <button class="chip" data-b="guar">確実に入る分</button>
+    <button class="chip" data-b="pace">いまのペース</button>
+  </div>
+  <div class="as-hint" id="asBasisHint"></div>
+  <button class="primary-btn" id="asSave">この想定で試算する</button>
+  <button class="secondary-btn" id="asClear">想定を消す</button>
 </div>
 
 <!-- 確実に入るLSP シート -->
@@ -724,7 +773,7 @@
     return new Promise((res, rej) => { const r = tx(store, 'readwrite').delete(key); r.onsuccess = () => res(); r.onerror = () => rej(r.error); });
   }
 
-  const APP_VERSION = '1.22.0';
+  const APP_VERSION = '1.23.0';
   function renderVersionLabel() {
     const t = 'v' + APP_VERSION;
     const a = $('#versionLabel'); if (a) a.textContent = t;
@@ -745,7 +794,7 @@
   const BACKUP_DAYS = 30;
 
   // ---------- State ----------
-  const state = { records: [], base: 0, baseSet: false, baseDate: '', goalPt: 0, recurring: 0, milestones: {}, lastExport: '', memo: '', guaranteed: [] };
+  const state = { records: [], base: 0, baseSet: false, baseDate: '', goalPt: 0, recurring: 0, milestones: {}, lastExport: '', memo: '', guaranteed: [], assume: null };
   let activeTab = 'overview';
   let showAbsorbed = false;
 
@@ -767,6 +816,8 @@
     state.lastExport = (exRow && exRow.value) || '';
     const guRow = pick('guaranteed');
     state.guaranteed = (guRow && Array.isArray(guRow.value)) ? guRow.value : [];
+    const asRow = pick('assume');
+    state.assume = (asRow && asRow.value && /^\d{4}-\d{2}$/.test(asRow.value.ym) && Number(asRow.value.pt) >= 0) ? asRow.value : null;
     const memoRow = pick('memo');
     state.memo = (memoRow && typeof memoRow.value === 'string') ? memoRow.value : '';
   }
@@ -941,6 +992,7 @@
     renderDue();
     renderBackup();
     renderForecast(total, plans, target, goal, pace);
+    renderAssume();
     renderGuaranteed();
     renderRecords();
     renderBreakdown();
@@ -1603,6 +1655,7 @@
     else if (k === 'start') closeStart();
     else if (k === 'ms') closeMilestone();
     else if (k === 'gu') closeGuar();
+    else if (k === 'as') closeAssume();
     else if (k === 'plan') closePlans();
     else closeSet();
   }));
@@ -1688,6 +1741,103 @@
     area.innerHTML = html;
     $('#guOpen2').addEventListener('click', openGuar);
   }
+
+  // ---------- 想定から試算（ある年月の想定LSPをもとに、その先を計算する） ----------
+  // 設定は settings の 'assume'：{ ym:'YYYY-MM', pt, basis:'guar'|'pace' }。記録や累計には影響しない
+  const ymIdx = (ym) => Number(ym.slice(0, 4)) * 12 + Number(ym.slice(5, 7)) - 1;
+  const idxLabel = (i) => Math.floor(i / 12) + '年' + (i % 12 + 1) + '月';
+  const nowIdx = () => { const d = new Date(); return d.getFullYear() * 12 + d.getMonth(); };
+  const asBasisOf = (b) => b || (gTotalAnnual() > 0 ? 'guar' : 'pace');
+  // from（fromIdx の月末の累計）から1か月ずつ足していく。idx → その月末の累計。登録済みの予定も足す
+  function asWalk(from, fromIdx, basis, isNow) {
+    const plans = {}; let acc = from;
+    for (const x of state.records) {
+      if (recStatus(x) !== 'plan') continue;
+      const i = ymIdx(x.date), p = Number(x.points) || 0;
+      if (i > fromIdx) plans[i] = (plans[i] || 0) + p; else if (isNow) acc += p;   // 今月のこれからの予定
+    }
+    const pace = monthlyPace(), out = [acc];
+    for (let k = 1; k <= 720; k++) { const i = fromIdx + k; acc += (basis === 'guar' ? gForMonth(i % 12 + 1) : pace) + (plans[i] || 0); out.push(acc); }
+    return { at: (i) => Math.round(out[Math.max(0, Math.min(out.length - 1, i - fromIdx))]),
+      reach: (pt) => { const k = out.findIndex((v) => v >= pt - 1e-6); return k < 0 || k > 600 ? null : fromIdx + k; } };
+  }
+  function renderAssume() {
+    const area = $('#assumeArea'), a = state.assume;
+    if (!state.baseSet) { area.innerHTML = ''; return; }
+    const head = (btn) => '<div class="fc-card"><div class="ms-sec-h"><span class="t">想定から試算</span>' + (btn ? '<button class="ms-edit-btn" id="asOpen">変える</button>' : '') + '</div>';
+    if (!a) {
+      area.innerHTML = head(false) + '<div class="fc-none">「2027年6月に1,500pt」のように、ある時点の想定LSPを決めると、そこから先いつどのグレードに届くかを試算できます。</div><button class="gu-btn" id="asOpen">想定を入れる</button></div>';
+      $('#asOpen').addEventListener('click', openAssume); return;
+    }
+    const cur = nowIdx(), ai = ymIdx(a.ym), pt = Number(a.pt), total = totalPt(), basis = asBasisOf(a.basis);
+    if (ai < cur) {
+      area.innerHTML = head(true) + '<div class="fc-none">想定した ' + idxLabel(ai) + ' を過ぎました。想定 <b>' + pt.toLocaleString() + 'pt</b> に対して、いまは <b>' + total.toLocaleString() + 'pt</b> です。「変える」から次の想定を入れられます。</div></div>';
+      $('#asOpen').addEventListener('click', openAssume); return;
+    }
+    const A = asWalk(pt, ai, basis, false), N = asWalk(total, cur, basis, true);
+    const gap = pt - N.at(ai), g = gradeInfo(pt).current;
+    const goal = GRADES.find((x) => x.pt === state.goalPt && x.pt > pt), target = goal || gradeInfo(pt).next;
+    let html = head(true) + '<div class="as-top"><div class="k">' + idxLabel(ai) + '末の想定</div><div class="v">' + pt.toLocaleString() + '<small>pt</small></div>'
+      + '<div class="d">この時点のグレード：<b>' + (g ? (starStr(g) ? starStr(g) + ' ' : '') + g.name : 'なし') + '</b><br>'
+      + (gap === 0 ? '想定なしの見込みと同じです。' : '想定なしの見込み ' + N.at(ai).toLocaleString() + 'pt より <b>' + Math.abs(gap).toLocaleString() + 'pt ' + (gap > 0 ? '多い' : '少ない') + '</b>') + '</div></div>';
+    const cell = (i, from) => { if (i == null) return '50年以上先'; const m = i - from; return idxLabel(i) + '<small>' + (m <= 0 ? '' : '約' + (Math.floor(m / 12) ? Math.floor(m / 12) + '年' : '') + (m % 12 ? m % 12 + 'ヶ月' : '') + '後') + '</small>'; };
+    const ups = GRADES.filter((x) => x.pt > pt);
+    if (ups.length) {
+      html += '<div class="as-h">グレードに届く時期</div><table class="as-t"><tr><th></th><th>この想定なら</th><th>想定なし</th></tr>'
+        + ups.map((x) => '<tr class="' + (goal === x ? 'goal' : '') + '"><td>' + (x.stars ? '★' + x.stars + ' ' + x.name.replace('JGC ', '') : x.name.replace('JMB ', '')) + '<small>' + x.pt.toLocaleString() + 'pt' + (goal === x ? '・目標' : '') + '</small></td>'
+          + '<td class="m">' + cell(A.reach(x.pt), cur) + '</td><td class="n">' + cell(N.reach(x.pt), cur) + '</td></tr>').join('') + '</table>';
+    }
+    if (target) {
+      const y0 = Math.floor(ai / 12);
+      html += '<div class="as-h">年末ごとの到達度（' + (target.stars ? '★' + target.stars + ' ' : target.name + ' ') + target.pt.toLocaleString() + 'pt まで）</div>';
+      for (let y = y0; y < y0 + 5; y++) {
+        const v = A.at(y * 12 + 11), pct = Math.floor(v / target.pt * 100), ms = state.milestones[y];
+        html += '<div class="as-y"><span class="y">' + y + '末</span><div class="b"><i style="width:' + Math.min(100, pct) + '%"></i></div><span class="p">' + v.toLocaleString() + 'pt<small>' + (pct >= 100 ? '到達' : pct + '%') + '</small></span>'
+          + (ms > 0 ? '<span class="ms' + (v >= ms ? ' ok' : '') + '">年末の目標 ' + Number(ms).toLocaleString() + 'pt ' + (v >= ms ? 'に届く' : 'に ' + (ms - v).toLocaleString() + 'pt 不足') + '</span>' : '') + '</div>';
+      }
+    }
+    html += '<div class="fc-plan-note" style="color:var(--secondary)">' + (basis === 'guar' ? '翌月から「確実に入るLSP」（年 ' + gTotalAnnual().toLocaleString() + 'pt）' : '翌月から、いまのペース（月 ' + fmtPace(monthlyPace()) + 'pt）') + 'と、登録済みの予定を足して計算しています。</div></div>';
+    area.innerHTML = html;
+    $('#asOpen').addEventListener('click', openAssume);
+  }
+  const AS_YEARS = Array.from({ length: 21 }, (_, k) => nowY + k);
+  let asBasisSel = 'guar', asWY = null, asWM = null;
+  const asYM = () => AS_YEARS[asWY.get()] + '-' + String(asWM.get() + 1).padStart(2, '0');
+  function asSync() {
+    const i = ymIdx(asYM()), cur = nowIdx();
+    asWM.off((m) => AS_YEARS[asWY.get()] * 12 + m < cur);
+    $$('#asBasis .chip').forEach((c) => c.classList.toggle('sel', c.dataset.b === asBasisSel));
+    $('#asHint').innerHTML = i < cur ? '過ぎた月は選べません。' : '想定なしの見込みだと、' + idxLabel(i) + '末は <b>' + asWalk(totalPt(), cur, asBasisSel, true).at(i).toLocaleString() + 'pt</b> です。';
+    const none = asBasisSel === 'guar' ? gTotalAnnual() <= 0 : monthlyPace() <= 0;
+    $('#asBasisHint').textContent = asBasisSel === 'guar' ? (none ? '「確実に入るLSP」がまだ登録されていないので、登録済みの予定だけで計算します。' : '「確実に入るLSP」に登録した分で計算します（年 ' + gTotalAnnual().toLocaleString() + 'pt）。')
+      : (none ? 'まだペースが出ていないので、登録済みの予定だけで計算します。' : '自動加算と、直近6か月の記録の平均で計算します（月 ' + fmtPace(monthlyPace()) + 'pt）。');
+  }
+  asWY = makeWheel($('#asY'), AS_YEARS.map((y) => y + '年'), asSync);
+  asWM = makeWheel($('#asM'), Array.from({ length: 12 }, (_, i) => (i + 1) + '月'), asSync);
+  function openAssume() {
+    const a = state.assume, i = a && ymIdx(a.ym) >= nowIdx() ? ymIdx(a.ym) : nowIdx() + 12;
+    asBasisSel = asBasisOf(a && a.basis);
+    asWY.set(Math.max(0, AS_YEARS.indexOf(Math.floor(i / 12)))); asWM.set(i % 12);
+    $('#asPt').value = a ? a.pt : '';
+    $('#asClear').style.display = a ? '' : 'none';
+    asSync();
+    $('#asBg').classList.add('show'); $('#asSheet').classList.add('show');
+  }
+  function closeAssume() { $('#asBg').classList.remove('show'); $('#asSheet').classList.remove('show'); }
+  $('#asBg').addEventListener('click', closeAssume);
+  $('#asBasis').addEventListener('click', (e) => { const c = e.target.closest('.chip'); if (c) { asBasisSel = c.dataset.b; asSync(); } });
+  $('#asSave').addEventListener('click', async () => {
+    const raw = $('#asPt').value.trim(), pt = Math.round(Number(raw)), ym = asYM();
+    if (raw === '' || !(pt >= 0)) { showToast('想定LSPを入力してください'); return; }
+    if (ymIdx(ym) < nowIdx()) { showToast('今月か、これからの月を選んでください'); return; }
+    await put('settings', { id: 'assume', value: { ym, pt, basis: asBasisSel }, updatedAt: Date.now() });
+    closeAssume(); await loadAll(); renderApp();
+    showToast(idxLabel(ymIdx(ym)) + ' に ' + pt.toLocaleString() + 'pt で試算しました');
+  });
+  $('#asClear').addEventListener('click', async () => {
+    await put('settings', { id: 'assume', value: null, updatedAt: Date.now() });
+    closeAssume(); await loadAll(); renderApp(); showToast('想定を消しました');
+  });
 
   // 編集シート
   let gKindSel = 'monthly';
